@@ -1,0 +1,1292 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주간·일일 바인더 플래너 (Weekly & Daily Binder Planner)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Pretendard/Noto Sans KR (Clean) & Nanum Pen Script / Gaegu (Handwriting) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF9F6',
+            paperDark: '#F2F0EA',
+            gridLine: '#E2E0D8',
+            ink: '#232321',
+            inkMuted: '#6E6D68',
+            hlGreen: '#B7E1A1',
+            hlYellow: '#FDE68A',
+            hlOrange: '#FDBA74',
+            hlBlue: '#BAE6FD',
+            hlPink: '#FBCFE8',
+            hlGray: '#D6D3D1',
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+            handwriting: ['Gaegu', 'Nanum Pen Script', 'cursive'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Subtle Paper Grain & Binder Aesthetics */
+    body {
+      background-color: #E7E5DF;
+      color: #232321;
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    }
+
+    .paper-sheet {
+      background-color: #FAF9F6;
+      background-image: 
+        radial-gradient(rgba(0, 0, 0, 0.025) 1px, transparent 0);
+      background-size: 16px 16px;
+      box-shadow: 
+        0 12px 32px -4px rgba(25, 24, 21, 0.14),
+        0 2px 6px -1px rgba(25, 24, 21, 0.08);
+    }
+
+    /* Handwriting mode toggle */
+    .mode-handwriting .entry-text {
+      font-family: 'Gaegu', 'Noto Sans KR', cursive;
+      font-size: 1.08rem;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .mode-clean .entry-text {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      font-size: 0.78rem;
+      line-height: 1.38;
+    }
+
+    /* Metallic 6-Ring Binder Visual */
+    .binder-ring {
+      background: linear-gradient(90deg, #787774 0%, #D4D3CE 35%, #FFFFFF 55%, #8E8D89 85%, #52514E 100%);
+      box-shadow: 0 3px 5px rgba(0,0,0,0.28), inset 0 1px 1px rgba(255,255,255,0.8);
+    }
+
+    .binder-hole {
+      background: radial-gradient(circle at 35% 35%, #4A4946 0%, #2C2B29 70%, #1F1E1C 100%);
+      box-shadow: inset 0 2px 3px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.7);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F2F0EA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C7C4BA;
+      border-radius: 9999px;
+    }
+
+    /* Print optimization */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .paper-sheet {
+        box-shadow: none !important;
+        border: 1px solid #D6D3D1 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-3 px-2 sm:py-6 sm:px-6 transition-colors">
+
+  <!-- Top Control Bar -->
+  <header class="no-print max-w-6xl mx-auto mb-4 bg-white/90 backdrop-blur-md border border-stone-300/80 rounded-2xl p-3 sm:px-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+    <!-- Left: Brand & View Switcher (앞: 주간기록 / 뒤: 일일기록) -->
+    <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-stone-900 text-amber-50 font-bold text-sm shadow-sm">6R</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-stone-900 leading-tight">6공 주간·일일 플래너</h1>
+          <p class="text-[11px] text-stone-500 hidden sm:block">카테고리 색분류 · 트래커 · 일기/가계부</p>
+        </div>
+      </div>
+
+      <!-- Front / Back Sheet Switcher -->
+      <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200/80">
+        <button id="btnViewWeekly" onclick="switchView('weekly')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-stone-900 text-white shadow-sm">
+          앞: 주간기록
+        </button>
+        <button id="btnViewDaily" onclick="switchView('daily')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900">
+          뒤: 일일기록
+        </button>
+      </div>
+    </div>
+
+    <!-- Center: Week Navigation -->
+    <div class="flex items-center gap-1.5 bg-stone-100/90 px-2.5 py-1 rounded-xl border border-stone-200">
+      <button onclick="changeWeek(-7)" class="p-1.5 rounded-lg hover:bg-white text-stone-700 transition" title="이전 주">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <span id="weekRangeLabel" class="text-xs sm:text-sm font-bold text-stone-800 px-2 select-none">2026.12.07 - 12.13</span>
+      <button onclick="changeWeek(7)" class="p-1.5 rounded-lg hover:bg-white text-stone-700 transition" title="다음 주">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <!-- Right: Font Toggle, Sample Reset, Print -->
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <!-- Font Style Toggle -->
+      <button id="btnFontToggle" onclick="toggleFontMode()" class="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 flex items-center gap-1.5 transition shadow-2xs" title="손글씨 / 깔끔한 고딕 전환">
+        <span>✍️</span>
+        <span id="fontToggleLabel">손글씨체</span>
+      </button>
+
+      <!-- Load Sample / Clear -->
+      <div class="relative inline-block">
+        <button onclick="toggleDataMenu()" class="px-2.5 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 flex items-center gap-1 transition">
+          <span>데이터 관리</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div id="dataMenu" class="hidden absolute right-0 mt-1.5 w-44 bg-white rounded-xl shadow-lg border border-stone-200 py-1.5 z-50 text-xs">
+          <button onclick="loadSampleData()" class="w-full text-left px-3.5 py-2 hover:bg-stone-100 text-stone-700 font-medium">📋 예시 기록 불러오기</button>
+          <button onclick="clearCurrentWeekData()" class="w-full text-left px-3.5 py-2 hover:bg-red-50 text-red-600 font-medium">🗑️ 이번 주 내용 비우기</button>
+          <button onclick="exportJsonBackup()" class="w-full text-left px-3.5 py-2 hover:bg-stone-100 text-stone-700 font-medium">💾 JSON 백업 다운로드</button>
+        </div>
+      </div>
+
+      <!-- Print / PDF -->
+      <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-2xs">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+        <span class="hidden sm:inline">인쇄/PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastMsg" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-stone-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 pointer-events-none">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">저장되었습니다.</span>
+  </div>
+
+  <!-- MAIN BINDER SHEET CONTAINER -->
+  <main id="plannerSheet" class="paper-sheet mode-handwriting max-w-6xl mx-auto rounded-2xl border border-stone-300/90 relative overflow-hidden transition-all">
+
+    <!-- Top 6-Ring Binder Holes & Rings Motif (Like the reference photo) -->
+    <div class="no-print w-full pt-2.5 pb-1 px-8 sm:px-20 flex items-center justify-between border-b border-stone-200/60 bg-gradient-to-b from-stone-200/40 to-transparent select-none">
+      <!-- Left 3 Rings -->
+      <div class="flex items-center gap-6 sm:gap-12">
+        <div class="flex flex-col items-center">
+          <div class="binder-ring w-2.5 h-5 rounded-full -mt-3 mb-0.5"></div>
+          <div class="binder-hole w-3.5 h-3.5 rounded-full"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="binder-ring w-2.5 h-5 rounded-full -mt-3 mb-0.5"></div>
+          <div class="binder-hole w-3.5 h-3.5 rounded-full"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="binder-ring w-2.5 h-5 rounded-full -mt-3 mb-0.5"></div>
+          <div class="binder-hole w-3.5 h-3.5 rounded-full"></div>
+        </div>
+      </div>
+
+      <span class="text-[11px] font-semibold tracking-widest uppercase text-stone-400 hidden md:inline">
+        A5 6-RING SYSTEM PLANNER · AUTO-SAVED
+      </span>
+
+      <!-- Right 3 Rings -->
+      <div class="flex items-center gap-6 sm:gap-12">
+        <div class="flex flex-col items-center">
+          <div class="binder-ring w-2.5 h-5 rounded-full -mt-3 mb-0.5"></div>
+          <div class="binder-hole w-3.5 h-3.5 rounded-full"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="binder-ring w-2.5 h-5 rounded-full -mt-3 mb-0.5"></div>
+          <div class="binder-hole w-3.5 h-3.5 rounded-full"></div>
+        </div>
+        <div class="flex flex-col items-center">
+          <div class="binder-ring w-2.5 h-5 rounded-full -mt-3 mb-0.5"></div>
+          <div class="binder-hole w-3.5 h-3.5 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: 앞: 주간기록 (WEEKLY LOG - FRONT VIEW)                       -->
+    <!-- =================================================================== -->
+    <section id="weeklyView" class="p-3 sm:p-6">
+      <!-- Weekly Header Row (Matching photo: 2026 Dec | 7 Monday ... 13 Sunday) -->
+      <div class="overflow-x-auto pb-2">
+        <div class="min-w-[860px]">
+          <!-- Top Header Grid -->
+          <div class="grid grid-cols-[210px_28px_repeat(7,minmax(92px,1fr))] border-b-2 border-stone-800 pb-2 items-end">
+            <!-- Year & Month -->
+            <div class="pr-2 flex items-baseline justify-between">
+              <div>
+                <span id="weeklyYear" class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900">2026</span>
+                <span id="weeklyMonth" class="text-lg sm:text-xl font-normal text-stone-600 ml-1">Dec</span>
+              </div>
+              <button onclick="addCategoryRow()" class="no-print text-[11px] font-semibold px-2 py-0.5 rounded-md bg-stone-200/80 hover:bg-stone-300 text-stone-700 transition" title="카테고리 행 추가">
+                + 항목추가
+              </button>
+            </div>
+
+            <!-- Status Column Label -->
+            <div class="text-center text-[10px] font-semibold text-stone-400 pb-0.5">상태</div>
+
+            <!-- 7 Day Headers -->
+            <div id="weeklyDayHeaders" class="col-span-7 grid grid-cols-7">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Sub-header label row ("할 일 목록") -->
+          <div class="grid grid-cols-[210px_28px_repeat(7,minmax(92px,1fr))] border-b border-stone-300 bg-stone-100/60 text-[10px] font-semibold text-stone-500 py-1">
+            <div class="pl-7">할 일 목록 (카테고리 색분류)</div>
+            <div class="text-center">✓</div>
+            <div class="col-span-7 grid grid-cols-7 text-center">
+              <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+            </div>
+          </div>
+
+          <!-- Category & Tracker Matrix Rows -->
+          <div id="weeklyMatrixBody" class="divide-y divide-gridLine border-b-2 border-stone-800">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Legend / Quick Helper Strip -->
+      <div class="no-print mt-2 mb-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500 bg-stone-100/80 px-3 py-1.5 rounded-xl border border-stone-200/70">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="font-semibold text-stone-700">💡 기록 팁:</span>
+          <span>• 왼쪽 번호 클릭 시 <strong class="text-stone-700">형광펜 색상</strong> 변경</span>
+          <span>• 상태칸 클릭 시 <strong class="text-stone-700">✓(완료) → →(진행) → ✕(중지) → 횟수</strong> 전환</span>
+          <span>• 칸 우클릭 또는 더블클릭으로 <strong class="text-stone-700">형광펜 강조 / 화살표(→)</strong> 삽입</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-3 h-3 rounded-xs bg-hlGreen border border-stone-300" title="초록"></span>
+          <span class="inline-block w-3 h-3 rounded-xs bg-hlYellow border border-stone-300" title="노랑"></span>
+          <span class="inline-block w-3 h-3 rounded-xs bg-hlOrange border border-stone-300" title="주황"></span>
+          <span class="inline-block w-3 h-3 rounded-xs bg-hlBlue border border-stone-300" title="파랑"></span>
+          <span class="inline-block w-3 h-3 rounded-xs bg-hlGray border border-stone-300" title="회색"></span>
+        </div>
+      </div>
+
+      <!-- Bottom Section: Left (이번주 중요한 일 Top 3) & Right (메모 / 다음주 기억할 내용) -->
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <!-- Left Box: 이번주 중요한 일 (Max 3) -->
+        <div class="md:col-span-5 border border-stone-400/80 rounded-xl p-3.5 bg-white/60 relative">
+          <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-dashed border-stone-300">
+            <h2 class="text-xs font-extrabold tracking-tight text-stone-800 flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-amber-200/80 text-stone-900">중요</span>
+              <span>이번주 중요한 일 (최대 3가지)</span>
+            </h2>
+            <span class="text-[10px] text-stone-400">TOP 3 PRIORITIES</span>
+          </div>
+
+          <div id="topPrioritiesList" class="space-y-2.5">
+            <!-- 3 Priority Rows injected by JS -->
+          </div>
+        </div>
+
+        <!-- Right Box: 메모 / 다음주 기억할 내용 -->
+        <div class="md:col-span-7 border border-stone-400/80 rounded-xl p-3.5 bg-white/60 flex flex-col">
+          <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-dashed border-stone-300">
+            <h2 class="text-xs font-extrabold tracking-tight text-stone-800 flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-lime-200/80 text-stone-900">메모</span>
+              <span>다음 주 기억할 내용 · 주간 회고</span>
+            </h2>
+            <div class="no-print flex items-center gap-1">
+              <button onclick="insertMemoBullet('• ')" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium">+ • 항목</button>
+              <button onclick="insertMemoBullet('→ 다음주: ')" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium">+ → 이월</button>
+            </div>
+          </div>
+
+          <textarea
+            id="weeklyMemoInput"
+            rows="4"
+            oninput="updateWeeklyMemo(this.value)"
+            placeholder="다음 주로 이월할 일정, 콘텐츠 아이디어, 주간 회고 메모를 자유롭게 적어보세요..."
+            class="entry-text w-full flex-1 bg-transparent resize-none focus:outline-none text-stone-800 placeholder:text-stone-400 leading-relaxed"
+            style="background-image: repeating-linear-gradient(transparent, transparent 25px, #E5E3DC 26px); line-height: 26px;"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: 뒤: 일일기록 (DAILY LOG - BACK VIEW)                        -->
+    <!-- =================================================================== -->
+    <section id="dailyView" class="hidden p-3 sm:p-6">
+      <!-- Daily Log Top Header (Right-aligned Month & Year like the photo: December 2026) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-300">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-800 text-white">뒤: 일일기록</span>
+          <span class="text-xs text-stone-500">상단: 시간대별 할일 · 일기 · 모닝페이지 · 가계부 / 하단: 생활습관 트래커</span>
+        </div>
+
+        <div class="flex items-baseline gap-2">
+          <span id="dailyMonthName" class="text-xl sm:text-2xl font-normal text-stone-600">December</span>
+          <span id="dailyYearNum" class="text-xl sm:text-2xl font-extrabold text-stone-900">2026</span>
+        </div>
+      </div>
+
+      <!-- Daily Columns Container (Horizontal scroll on narrow screens, 7 columns on desktop) -->
+      <div class="overflow-x-auto pt-3 pb-2">
+        <div class="min-w-[920px]">
+          <!-- 7 Day Date Headers (Large Circular/Bold Numbers: 7 Monday, 8 Tuesday...) -->
+          <div id="dailyColumnsHeader" class="grid grid-cols-7 border-b-2 border-stone-800 pb-2.5">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Upper Daily Log Columns: 시간대별 할일, 일기, 가계부 -->
+          <div id="dailyUpperColumns" class="grid grid-cols-7 divide-x divide-gridLine border-b-2 border-dotted border-stone-500">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Dotted Divider Label -->
+          <div class="flex items-center justify-between py-1.5 px-2 bg-stone-100/70 border-b border-gridLine">
+            <span class="text-[11px] font-bold text-stone-700 flex items-center gap-1.5">
+              <span>🌱 생활습관 트래커 (매일 지속할 루틴)</span>
+              <span class="text-[10px] font-normal text-stone-500">— 항목 클릭 시 ✓(완료) / ✕(미달성) / 빈칸 전환</span>
+            </span>
+            <button onclick="openHabitEditor()" class="no-print text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 transition">
+              ⚙️ 습관 항목 편집
+            </button>
+          </div>
+
+          <!-- Lower Daily Habit Tracker Columns -->
+          <div id="dailyHabitColumns" class="grid grid-cols-7 divide-x divide-gridLine border-b border-stone-400 bg-white/40">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Cell Quick Edit / Highlight Modal (for Weekly Matrix Cells) -->
+  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-paper border border-stone-300 rounded-2xl shadow-xl max-w-md w-full p-4 sm:p-5">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-stone-200">
+        <div>
+          <span id="modalCategoryBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-hlGreen text-stone-900">카테고리</span>
+          <h3 id="modalDayTitle" class="text-sm font-bold text-stone-800 mt-1">7 Monday 기록 편집</h3>
+        </div>
+        <button onclick="closeCellModal()" class="p-1.5 rounded-lg hover:bg-stone-200 text-stone-500">✕</button>
+      </div>
+
+      <!-- Quick Symbol & Marker Buttons -->
+      <div class="mb-3">
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1.5">빠른 기호 삽입</label>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="appendModalText('✓ ')" class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold">✓ 완료</button>
+          <button onclick="appendModalText('→ ')" class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold">→ 진행/이월</button>
+          <button onclick="appendModalText('✕ ')" class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold">✕ 중지/취소</button>
+          <button onclick="appendModalText('★ ')" class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs font-bold">★ 중요</button>
+          <button onclick="appendModalText('am 6:00')" class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-xs">⏰ am 6:00</button>
+        </div>
+      </div>
+
+      <!-- Textarea -->
+      <textarea id="modalCellTextarea" rows="4" class="entry-text w-full rounded-xl border border-stone-300 bg-white p-3 focus:outline-none focus:ring-2 focus:ring-stone-800 text-stone-900" placeholder="할 일, 진행 화살표(→), 걸음수, 기상시간 등을 입력하세요..."></textarea>
+
+      <!-- Cell Highlight Color Picker -->
+      <div class="mt-3 flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-stone-600">셀 형광펜 강조:</span>
+        <div class="flex items-center gap-1.5" id="modalHighlightChoices">
+          <button onclick="setModalCellHighlight('')" class="w-6 h-6 rounded-full border border-stone-400 bg-white text-[10px] flex items-center justify-center" title="없음">무</button>
+          <button onclick="setModalCellHighlight('bg-hlGreen/60')" class="w-6 h-6 rounded-full border border-stone-300 bg-hlGreen" title="연두"></button>
+          <button onclick="setModalCellHighlight('bg-hlYellow/70')" class="w-6 h-6 rounded-full border border-stone-300 bg-hlYellow" title="노랑"></button>
+          <button onclick="setModalCellHighlight('bg-hlOrange/60')" class="w-6 h-6 rounded-full border border-stone-300 bg-hlOrange" title="주황"></button>
+          <button onclick="setModalCellHighlight('bg-hlBlue/60')" class="w-6 h-6 rounded-full border border-stone-300 bg-hlBlue" title="하늘"></button>
+          <button onclick="setModalCellHighlight('bg-hlPink/60')" class="w-6 h-6 rounded-full border border-stone-300 bg-hlPink" title="분홍"></button>
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2">
+        <button onclick="closeCellModal()" class="px-3.5 py-1.5 rounded-xl border border-stone-300 text-xs font-semibold text-stone-600 hover:bg-stone-100">취소</button>
+        <button onclick="saveCellModal()" class="px-4 py-1.5 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Habit List Editor Modal -->
+  <div id="habitModal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-paper border border-stone-300 rounded-2xl shadow-xl max-w-sm w-full p-5">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-stone-200">
+        <h3 class="text-sm font-bold text-stone-800">🌱 주간 생활습관 트래커 항목 설정</h3>
+        <button onclick="closeHabitEditor()" class="p-1 rounded-lg hover:bg-stone-200 text-stone-500">✕</button>
+      </div>
+      <p class="text-xs text-stone-500 mb-3">일일기록 하단에 매일 체크할 생활습관 목록을 수정하거나 추가하세요.</p>
+      <div id="habitEditorInputs" class="space-y-2 mb-3"></div>
+      <button onclick="addHabitField()" class="w-full py-1.5 rounded-xl border border-dashed border-stone-400 text-xs font-semibold text-stone-600 hover:bg-stone-100 mb-4">+ 습관 항목 추가</button>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeHabitEditor()" class="px-3.5 py-1.5 rounded-xl border border-stone-300 text-xs font-semibold text-stone-600">취소</button>
+        <button onclick="saveHabitList()" class="px-4 py-1.5 rounded-xl bg-stone-900 text-white text-xs font-semibold">적용하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & DATA MODEL
+    // =========================================================================
+    const STORAGE_KEY = 'binder_planner_v1';
+
+    const COLOR_PALETTE = [
+      { id: 'green', label: '연두', bg: 'bg-hlGreen', text: 'text-stone-900' },
+      { id: 'yellow', label: '노랑', bg: 'bg-hlYellow', text: 'text-stone-900' },
+      { id: 'orange', label: '주황', bg: 'bg-hlOrange', text: 'text-stone-900' },
+      { id: 'blue', label: '하늘', bg: 'bg-hlBlue', text: 'text-stone-900' },
+      { id: 'pink', label: '분홍', bg: 'bg-hlPink', text: 'text-stone-900' },
+      { id: 'gray', label: '회색', bg: 'bg-hlGray', text: 'text-stone-900' },
+      { id: 'none', label: '없음', bg: 'bg-transparent', text: 'text-stone-700' },
+    ];
+
+    const STATUS_CYCLE = ['', '✓', '→', '✕', '1', '2', '3', '4', '5'];
+
+    const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+    // Default reference date: Monday, Dec 7, 2026 (matches reference photo!)
+    let currentMonday = new Date(2026, 11, 7);
+    let activeView = 'weekly'; // 'weekly' or 'daily'
+    let isHandwriting = true;
+    let store = {};
+
+    // Modal state
+    let editingCell = { rowIndex: null, dayIndex: null, highlight: '' };
+
+    // =========================================================================
+    // INITIALIZATION & SAMPLE DATA (INSPIRED BY USER'S PHOTO & WORKFLOW)
+    // =========================================================================
+    function getWeekKey(mondayDate) {
+      const y = mondayDate.getFullYear();
+      const m = String(mondayDate.getMonth() + 1).padStart(2, '0');
+      const d = String(mondayDate.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function createSampleWeekData() {
+      return {
+        categories: [
+          {
+            name: '제품판매·배송',
+            color: 'green',
+            status: '✓',
+            cells: [
+              { text: '✓ 물건 배송', hl: '' },
+              { text: '✓ 배송비 정산\n↳ 문자 발송', hl: '' },
+              { text: '✓ 포장재 주문', hl: '' },
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '재고 확인', hl: '' }
+            ]
+          },
+          {
+            name: '주간우선순위',
+            color: 'green',
+            status: '✓',
+            cells: [
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '✓ 예시 작성', hl: '' },
+              { text: '✓ 촬영/상세', hl: '' },
+              { text: '✓ 보완하기', hl: '' },
+              { text: '', hl: '' }
+            ]
+          },
+          {
+            name: '쓰기정돈플래너',
+            color: 'green',
+            status: '✓',
+            cells: [
+              { text: '✓ 출시 준비 ───→', hl: '' },
+              { text: '──────────→', hl: '' },
+              { text: '──────────→', hl: '' },
+              { text: '→ 출시!', hl: 'bg-hlGreen/40' },
+              { text: '✓ 예시·상세·출시', hl: '' },
+              { text: '→ 직접 기록 시작', hl: '' },
+              { text: '', hl: '' }
+            ]
+          },
+          {
+            name: '위너루틴오딧세이',
+            color: 'green',
+            status: '✓',
+            cells: [
+              { text: '', hl: '' },
+              { text: '✓ 디자인 변경 ──→', hl: '' },
+              { text: '──────────→', hl: '' },
+              { text: '──────────→', hl: '' },
+              { text: '→ 출시(상세페이지)', hl: 'bg-hlGreen/40' },
+              { text: '→ 다음주 시작하기', hl: '' },
+              { text: '', hl: '' }
+            ]
+          },
+          {
+            name: '스티커월간플래너',
+            color: 'green',
+            status: '✓',
+            cells: [
+              { text: '✓ 출시 준비 ───→', hl: '' },
+              { text: '──────────→', hl: '' },
+              { text: '──────────→', hl: '' },
+              { text: '──────────→', hl: '' },
+              { text: '✓ 월간 변경 / 스티커 공지', hl: '' },
+              { text: '', hl: '' },
+              { text: '콘텐츠 정리', hl: '' }
+            ]
+          },
+          {
+            name: '3단저널 및 그외',
+            color: 'green',
+            status: '✓',
+            cells: [
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '✓ 출시 목록', hl: '' },
+              { text: '', hl: '' },
+              { text: '✓ 출시일 변경', hl: '' },
+              { text: '✓ 레이아웃 테스트', hl: '' },
+              { text: '상세·출시', hl: '' }
+            ]
+          },
+          {
+            name: '니드어포켓 템플릿',
+            color: 'green',
+            status: '✓',
+            cells: [
+              { text: '', hl: '' },
+              { text: '✓ 추가 수정', hl: '' },
+              { text: '폐기.', hl: '' },
+              { text: '→ 카테고리 정렬', hl: '' },
+              { text: '✓ 관리 템플릿', hl: '' },
+              { text: '✓ 영어 기능 추가', hl: '' },
+              { text: '→ 다음주 추가', hl: '' }
+            ]
+          },
+          {
+            name: '일상 + 약속',
+            color: 'yellow',
+            status: '✓',
+            cells: [
+              { text: '✓ 집·작업실 정돈', hl: '' },
+              { text: '주방 셀프', hl: '' },
+              { text: '✓ 스팀 청소', hl: '' },
+              { text: '', hl: '' },
+              { text: '✓ 분리수거', hl: '' },
+              { text: '✓ 창고·선반 정리', hl: '' },
+              { text: '휴식', hl: '' }
+            ]
+          },
+          {
+            name: '에세이 작업 (2편↑)',
+            color: 'orange',
+            status: '✕',
+            cells: [
+              { text: '다음주 시간 제대로 (소요시간 재정리)', hl: '' },
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '→ 회고 시 반영과 개선', hl: '' },
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '', hl: '' }
+            ]
+          },
+          {
+            name: '기록 · 자기돌봄',
+            color: 'blue',
+            status: '✓',
+            cells: [
+              { text: '회복 체감', hl: '' },
+              { text: '목표설정+모닝페이지', hl: '' },
+              { text: '', hl: '' },
+              { text: '', hl: '' },
+              { text: '*6시간 잠', hl: '' },
+              { text: '휴식 우선', hl: '' },
+              { text: '주간회고', hl: '' }
+            ]
+          },
+          {
+            name: '습관 [3,000보 이상]',
+            color: 'gray',
+            status: '6',
+            cells: [
+              { text: '✓ 5,518', hl: '' },
+              { text: '✓ 3,013', hl: '' },
+              { text: '✓ 6,587', hl: '' },
+              { text: '✓ 3,925', hl: '' },
+              { text: '✓ 3,730', hl: '' },
+              { text: '✓ 4,148', hl: '' },
+              { text: '✓ 4,820', hl: '' }
+            ]
+          },
+          {
+            name: '새벽기상 (4회↑)',
+            color: 'gray',
+            status: '4',
+            cells: [
+              { text: 'am 6:30', hl: '' },
+              { text: '✓ am 6:00', hl: 'bg-hlBlue/30' },
+              { text: 'am 6:30', hl: '' },
+              { text: '✓ am 6:00', hl: 'bg-hlBlue/30' },
+              { text: '✓ am 6:00', hl: 'bg-hlBlue/30' },
+              { text: '✓ am 4:30', hl: 'bg-hlBlue/30' },
+              { text: 'am 7:00', hl: '' }
+            ]
+          }
+        ],
+        priorities: [
+          { text: '11월 7개 출시 마무리 및 상세페이지 점검', done: true },
+          { text: '창고 정리 및 포장 동선 최적화', done: true },
+          { text: '브랜드 템플릿 제작 & 영어 기능 업데이트', done: false }
+        ],
+        memo: '• 쓰기정돈 + 오딧세이 + 위너루틴 출시 흐름 점검\n• 14일 추가 작업: 기록 점검 | 콘텐츠 일정 정리\n• 주방 리모델링 정보 콘텐츠 작업 + 공유 (~15일) / 12일 휴식',
+        dailyLogs: [
+          '오전: 무기력 완화 체감 → 기록\n\n오후:\n- 주문건 확인\n- 입점 제안 답변 회신\n- 쇼핑 연동 검토\n\n* 오후부터 생기가 돌아옴! 엄마랑 통화하니 힘난다!\n\n[가계부] 택배 포장재 18,500원',
+          '✓ 12월 목표 할일 정리\n✓ 11~12월 모닝페이지 검토 → 에세이 소재\n✓ 소비기록 건수 검토\n✓ 올해의 발자취 돌아보기\n\n★ 올해 마지막 100 라이프워드 확인!\n\n[가계부] 무지출 데이 ✨',
+          '✓ 신제품 출시 일정 및 목록 재정리\n✓ 청소 세제 영역 정리 및 만다라트 숙지\n→ 사용성 검토 후 살 것 목록 정리\n✓ 택배 포장 완료\n\n[가계부] 나눔형과 판매용 통합 1년용 정리 / 식사+간식 12,000원',
+          '✓ 2027 주간·데일리 예시 구성\n✓ 2027 속지 맞노트 촬영 준비\n✓ 스티커 상세페이지\n\n↓ 루틴 일 본격 출시 준비 철저히!\n\n[가계부] 커피 & 원두 14,000원',
+          '✓ 소비 정돈 예시 가이드\n✓ 관리 템플릿 보강\n→ 촬영 및 보정\n✓ 오딧세이 상세\n✓ 2027 스티커 상세\n✓ 콘텐츠 업로드 (꾸미지 X)\n✓ 주방 할일 시트지 3일 완료',
+          '★ 오늘은 휴식!!\n✓ 3단 저널 작업\n✓ 레이아웃 변경 테스트 + 상세\n✓ 창고 정리\n  - 선반 조립\n  - 정리 + 분리수거\n✓ 템플릿 영어 기능 추가\n\n→ 추가 제작 아이디어 메모',
+          '오전: 주간 회고 및 다음 주 우선순위 3가지 세팅\n\n오후: 가족 식사 및 산책 (4,820보)\n\n[일기] 한 주 동안 계획한 출시 일정을 무사히 마쳐 뿌듯하다. 다음 주는 에세이 작업 시간을 블록으로 먼저 확보하자.'
+        ],
+        habits: ['모닝페이지', '건강한 식사', '독서 20분', '22시 취침'],
+        habitChecks: {
+          0: ['✓', '✓', '✓', '✓', '✓', '✓', '✓'],
+          1: ['✓', '✓', '✓', '✓', '✓', '✓', '✓'],
+          2: ['✓', '✓', '✓', '✓', '✕', '✓', '✓'],
+          3: ['✓', '✓', '✓', '✕', '✓', '✓', '✕']
+        }
+      };
+    }
+
+    function createEmptyWeekData() {
+      const categories = Array.from({ length: 12 }, (_, idx) => ({
+        name: '',
+        color: idx < 6 ? 'green' : idx < 8 ? 'yellow' : idx < 10 ? 'blue' : 'gray',
+        status: '',
+        cells: Array.from({ length: 7 }, () => ({ text: '', hl: '' }))
+      }));
+      return {
+        categories,
+        priorities: [
+          { text: '', done: false },
+          { text: '', done: false },
+          { text: '', done: false }
+        ],
+        memo: '',
+        dailyLogs: ['', '', '', '', '', '', ''],
+        habits: ['모닝페이지', '건강한 식사', '독서 20분', '22시 취침'],
+        habitChecks: {
+          0: ['', '', '', '', '', '', ''],
+          1: ['', '', '', '', '', '', ''],
+          2: ['', '', '', '', '', '', ''],
+          3: ['', '', '', '', '', '', '']
+        }
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          store = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.error('Failed to load planner state:', e);
+      }
+      const key = getWeekKey(currentMonday);
+      if (!store[key]) {
+        store[key] = createSampleWeekData();
+        saveStore(false);
+      }
+    }
+
+    function saveStore(showToast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        if (showToast) triggerToast('자동 저장되었습니다');
+      } catch (e) {
+        console.error('Save failed:', e);
+      }
+    }
+
+    function getCurrentData() {
+      const key = getWeekKey(currentMonday);
+      if (!store[key]) {
+        store[key] = createEmptyWeekData();
+      }
+      return store[key];
+    }
+
+    // =========================================================================
+    // DATE & NAVIGATION HELPERS
+    // =========================================================================
+    function getWeekDates(monday) {
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        return d;
+      });
+    }
+
+    function changeWeek(offsetDays) {
+      currentMonday.setDate(currentMonday.getDate() + offsetDays);
+      renderAll();
+    }
+
+    function switchView(view) {
+      activeView = view;
+      const weeklyEl = document.getElementById('weeklyView');
+      const dailyEl = document.getElementById('dailyView');
+      const btnW = document.getElementById('btnViewWeekly');
+      const btnD = document.getElementById('btnViewDaily');
+
+      if (view === 'weekly') {
+        weeklyEl.classList.remove('hidden');
+        dailyEl.classList.add('hidden');
+        btnW.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-stone-900 text-white shadow-sm';
+        btnD.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900';
+      } else {
+        weeklyEl.classList.add('hidden');
+        dailyEl.classList.remove('hidden');
+        btnD.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-stone-900 text-white shadow-sm';
+        btnW.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-stone-600 hover:text-stone-900';
+      }
+      renderAll();
+    }
+
+    function toggleFontMode() {
+      isHandwriting = !isHandwriting;
+      const sheet = document.getElementById('plannerSheet');
+      const label = document.getElementById('fontToggleLabel');
+      if (isHandwriting) {
+        sheet.classList.remove('mode-clean');
+        sheet.classList.add('mode-handwriting');
+        label.textContent = '손글씨체';
+      } else {
+        sheet.classList.remove('mode-handwriting');
+        sheet.classList.add('mode-clean');
+        label.textContent = '깔끔한 고딕';
+      }
+    }
+
+    // =========================================================================
+    // RENDERING: WEEKLY VIEW (앞: 주간기록)
+    // =========================================================================
+    function renderWeeklyView() {
+      const data = getCurrentData();
+      const dates = getWeekDates(currentMonday);
+      const firstDate = dates[0];
+      const lastDate = dates[6];
+
+      // Update Header Year/Month & Range
+      document.getElementById('weeklyYear').textContent = firstDate.getFullYear();
+      document.getElementById('weeklyMonth').textContent = MONTH_SHORT[firstDate.getMonth()];
+      document.getElementById('weekRangeLabel').textContent =
+        `${firstDate.getFullYear()}.${String(firstDate.getMonth() + 1).padStart(2, '0')}.${String(firstDate.getDate()).padStart(2, '0')} - ${String(lastDate.getMonth() + 1).padStart(2, '0')}.${String(lastDate.getDate()).padStart(2, '0')}`;
+
+      // Render 7 Day Headers
+      const dayHeadersEl = document.getElementById('weeklyDayHeaders');
+      dayHeadersEl.innerHTML = dates.map((d, idx) => {
+        const isSun = idx === 6;
+        const isSat = idx === 5;
+        const numColor = isSun ? 'text-rose-600' : isSat ? 'text-blue-700' : 'text-stone-900';
+        return `
+          <div class="px-1.5 flex items-baseline gap-1.5 border-l border-gridLine">
+            <span class="text-lg sm:text-xl font-extrabold ${numColor}">${d.getDate()}</span>
+            <span class="text-[11px] font-medium text-stone-500 truncate">${DAY_NAMES[idx]}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Render Category Matrix Rows
+      const matrixBody = document.getElementById('weeklyMatrixBody');
+      matrixBody.innerHTML = data.categories.map((cat, rIdx) => {
+        const colorObj = COLOR_PALETTE.find(c => c.id === cat.color) || COLOR_PALETTE[6];
+        const rowNum = String(rIdx + 1).padStart(2, '0');
+
+        const cellsHtml = cat.cells.map((cell, dIdx) => {
+          const hlClass = cell.hl || '';
+          const escapedText = escapeHtml(cell.text || '');
+          return `
+            <div
+              onclick="openCellModal(${rIdx}, ${dIdx})"
+              oncontextmenu="event.preventDefault(); quickCycleCellHighlight(${rIdx}, ${dIdx});"
+              class="min-h-[38px] px-1.5 py-1 border-l border-gridLine cursor-pointer hover:bg-stone-200/45 transition-colors flex items-center ${hlClass}"
+              title="클릭하여 편집 · 우클릭하여 형광펜 강조"
+            >
+              <div class="entry-text whitespace-pre-line break-words text-stone-800 w-full">${escapedText}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="grid grid-cols-[210px_28px_repeat(7,minmax(92px,1fr))] items-stretch group hover:bg-amber-50/30 transition-colors">
+            <!-- Left Category Column -->
+            <div class="flex items-center gap-1.5 px-1.5 py-1 pr-2">
+              <button
+                onclick="cycleCategoryColor(${rIdx})"
+                class="w-5 h-5 shrink-0 rounded text-[10px] font-bold flex items-center justify-center border border-stone-300/80 ${colorObj.bg} ${colorObj.text} hover:scale-105 transition"
+                title="클릭하여 카테고리 색상 변경 (${colorObj.label})"
+              >
+                ${rowNum}
+              </button>
+              <input
+                type="text"
+                value="${escapeAttr(cat.name)}"
+                onchange="updateCategoryName(${rIdx}, this.value)"
+                placeholder="카테고리 입력..."
+                class="entry-text w-full bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-stone-400 rounded px-1 py-0.5 font-medium text-stone-800 truncate"
+              />
+              <button
+                onclick="removeCategoryRow(${rIdx})"
+                class="no-print opacity-0 group-hover:opacity-100 text-[10px] text-stone-400 hover:text-red-500 px-1 transition"
+                title="행 삭제"
+              >✕</button>
+            </div>
+
+            <!-- Status Toggle Column (✓, →, ✕, Count) -->
+            <button
+              onclick="cycleRowStatus(${rIdx})"
+              class="border-l border-gridLine flex items-center justify-center text-xs font-bold text-stone-700 hover:bg-stone-200/60 transition select-none"
+              title="클릭하여 상태 변경 (✓ / → / ✕ / 횟수)"
+            >
+              ${cat.status || '<span class="text-stone-300">·</span>'}
+            </button>
+
+            <!-- 7 Day Cells -->
+            ${cellsHtml}
+          </div>
+        `;
+      }).join('');
+
+      // Render Top 3 Priorities
+      const prioritiesEl = document.getElementById('topPrioritiesList');
+      prioritiesEl.innerHTML = data.priorities.map((item, idx) => `
+        <div class="flex items-center gap-2">
+          <button
+            onclick="togglePriorityDone(${idx})"
+            class="w-5 h-5 shrink-0 rounded-full border ${item.done ? 'bg-stone-800 border-stone-800 text-white' : 'border-stone-400 text-stone-600'} text-[11px] font-bold flex items-center justify-center transition"
+            title="완료 체크"
+          >
+            ${item.done ? '✓' : idx + 1}
+          </button>
+          <input
+            type="text"
+            value="${escapeAttr(item.text)}"
+            onchange="updatePriorityText(${idx}, this.value)"
+            placeholder="중요한 일 ${idx + 1}번째..."
+            class="entry-text w-full bg-transparent border-b border-stone-300/80 focus:border-stone-800 focus:outline-none py-0.5 ${item.done ? 'line-through text-stone-400' : 'text-stone-800'}"
+          />
+        </div>
+      `).join('');
+
+      // Render Memo
+      document.getElementById('weeklyMemoInput').value = data.memo || '';
+    }
+
+    // =========================================================================
+    // RENDERING: DAILY VIEW (뒤: 일일기록)
+    // =========================================================================
+    function renderDailyView() {
+      const data = getCurrentData();
+      const dates = getWeekDates(currentMonday);
+      const firstDate = dates[0];
+
+      document.getElementById('dailyMonthName').textContent = MONTH_LONG[firstDate.getMonth()];
+      document.getElementById('dailyYearNum').textContent = firstDate.getFullYear();
+
+      // 1. Daily Column Headers (Large circular/bold date numbers like photo: 7 Monday, 8 Tuesday...)
+      const headerEl = document.getElementById('dailyColumnsHeader');
+      headerEl.innerHTML = dates.map((d, idx) => {
+        const isSun = idx === 6;
+        const isSat = idx === 5;
+        const accent = isSun ? 'text-rose-600' : isSat ? 'text-blue-700' : 'text-stone-900';
+        return `
+          <div class="px-2 flex flex-col items-center justify-center">
+            <span class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none ${accent}">${d.getDate()}</span>
+            <span class="text-[11px] font-medium text-stone-500 mt-1">${DAY_NAMES[idx]}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 2. Upper Daily Columns: 시간대별 할일, 일기, 가계부
+      const upperEl = document.getElementById('dailyUpperColumns');
+      upperEl.innerHTML = dates.map((d, dIdx) => {
+        const content = data.dailyLogs[dIdx] || '';
+        return `
+          <div class="flex flex-col p-2 min-h-[340px] bg-white/30 hover:bg-white/60 transition-colors">
+            <!-- Quick Tag Strip -->
+            <div class="no-print flex items-center gap-1 mb-1.5 pb-1 border-b border-stone-200/70">
+              <button onclick="appendDailyTag(${dIdx}, '오전: ')" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium">오전</button>
+              <button onclick="appendDailyTag(${dIdx}, '오후: ')" class="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium">오후</button>
+              <button onclick="appendDailyTag(${dIdx}, '[일기] ')" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100/80 hover:bg-amber-200 text-stone-700 font-medium">일기</button>
+              <button onclick="appendDailyTag(${dIdx}, '[가계부] ')" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100/80 hover:bg-emerald-200 text-stone-700 font-medium">가계부</button>
+            </div>
+
+            <textarea
+              id="dailyText_${dIdx}"
+              oninput="updateDailyLog(${dIdx}, this.value)"
+              placeholder="시간대별 할 일, 모닝페이지, 짧은 일기, 가계부 내역을 기록하세요..."
+              class="entry-text w-full flex-1 bg-transparent resize-none focus:outline-none text-stone-800 placeholder:text-stone-300"
+            >${escapeHtml(content)}</textarea>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Lower Daily Habit Tracker Columns
+      const habitEl = document.getElementById('dailyHabitColumns');
+      habitEl.innerHTML = dates.map((d, dIdx) => {
+        const rowsHtml = data.habits.map((habitName, hIdx) => {
+          if (!data.habitChecks[hIdx]) {
+            data.habitChecks[hIdx] = ['', '', '', '', '', '', ''];
+          }
+          const state = data.habitChecks[hIdx][dIdx] || '';
+          const badgeStyle = state === '✓'
+            ? 'text-emerald-700 font-extrabold'
+            : state === '✕'
+              ? 'text-rose-500 font-bold'
+              : 'text-stone-300';
+          const textStyle = state === '✓'
+            ? 'text-stone-800'
+            : state === '✕'
+              ? 'text-stone-400 line-through'
+              : 'text-stone-500';
+
+          return `
+            <button
+              onclick="toggleHabitCheck(${hIdx}, ${dIdx})"
+              class="w-full text-left py-1 px-1.5 rounded-lg hover:bg-stone-200/60 transition flex items-center gap-1.5"
+            >
+              <span class="w-4 text-center text-xs ${badgeStyle}">${state || '·'}</span>
+              <span class="entry-text truncate ${textStyle}">${escapeHtml(habitName)}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="p-2 space-y-0.5">
+            ${rowsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderWeeklyView();
+      renderDailyView();
+    }
+
+    // =========================================================================
+    // INTERACTIVE HANDLERS (WEEKLY VIEW)
+    // =========================================================================
+    function cycleCategoryColor(rIdx) {
+      const data = getCurrentData();
+      const curr = data.categories[rIdx].color;
+      const idx = COLOR_PALETTE.findIndex(c => c.id === curr);
+      const next = COLOR_PALETTE[(idx + 1) % COLOR_PALETTE.length];
+      data.categories[rIdx].color = next.id;
+      saveStore();
+      renderWeeklyView();
+    }
+
+    function updateCategoryName(rIdx, val) {
+      const data = getCurrentData();
+      data.categories[rIdx].name = val;
+      saveStore();
+    }
+
+    function cycleRowStatus(rIdx) {
+      const data = getCurrentData();
+      const curr = data.categories[rIdx].status || '';
+      const idx = STATUS_CYCLE.indexOf(curr);
+      data.categories[rIdx].status = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+      saveStore(false);
+      renderWeeklyView();
+    }
+
+    function addCategoryRow() {
+      const data = getCurrentData();
+      data.categories.push({
+        name: '',
+        color: 'green',
+        status: '',
+        cells: Array.from({ length: 7 }, () => ({ text: '', hl: '' }))
+      });
+      saveStore();
+      renderWeeklyView();
+    }
+
+    function removeCategoryRow(rIdx) {
+      const data = getCurrentData();
+      if (data.categories.length <= 1) return;
+      data.categories.splice(rIdx, 1);
+      saveStore();
+      renderWeeklyView();
+    }
+
+    // Cell Modal Functions
+    function openCellModal(rIdx, dIdx) {
+      const data = getCurrentData();
+      const dates = getWeekDates(currentMonday);
+      const cat = data.categories[rIdx];
+      const cell = cat.cells[dIdx];
+      const colorObj = COLOR_PALETTE.find(c => c.id === cat.color) || COLOR_PALETTE[6];
+
+      editingCell = { rowIndex: rIdx, dayIndex: dIdx, highlight: cell.hl || '' };
+
+      const badge = document.getElementById('modalCategoryBadge');
+      badge.textContent = `${String(rIdx + 1).padStart(2, '0')} ${cat.name || '카테고리 미지정'}`;
+      badge.className = `text-xs font-bold px-2 py-0.5 rounded ${colorObj.bg} ${colorObj.text}`;
+
+      document.getElementById('modalDayTitle').textContent = `${dates[dIdx].getDate()} ${DAY_NAMES[dIdx]} 기록 편집`;
+      document.getElementById('modalCellTextarea').value = cell.text || '';
+
+      document.getElementById('cellModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modalCellTextarea').focus(), 40);
+    }
+
+    function closeCellModal() {
+      document.getElementById('cellModal').classList.add('hidden');
+    }
+
+    function appendModalText(snippet) {
+      const ta = document.getElementById('modalCellTextarea');
+      const needsNewline = ta.value.length > 0 && !ta.value.endsWith('\n') && !ta.value.endsWith(' ');
+      ta.value += (needsNewline ? '\n' : '') + snippet;
+      ta.focus();
+    }
+
+    function setModalCellHighlight(hlClass) {
+      editingCell.highlight = hlClass;
+      saveCellModal();
+    }
+
+    function saveCellModal() {
+      const { rowIndex, dayIndex, highlight } = editingCell;
+      if (rowIndex === null || dayIndex === null) return;
+      const data = getCurrentData();
+      data.categories[rowIndex].cells[dayIndex] = {
+        text: document.getElementById('modalCellTextarea').value,
+        hl: highlight
+      };
+      saveStore();
+      closeCellModal();
+      renderWeeklyView();
+    }
+
+    function quickCycleCellHighlight(rIdx, dIdx) {
+      const hlList = ['', 'bg-hlGreen/50', 'bg-hlYellow/60', 'bg-hlOrange/50', 'bg-hlBlue/50'];
+      const data = getCurrentData();
+      const curr = data.categories[rIdx].cells[dIdx].hl || '';
+      const next = hlList[(hlList.indexOf(curr) + 1) % hlList.length];
+      data.categories[rIdx].cells[dIdx].hl = next;
+      saveStore(false);
+      renderWeeklyView();
+    }
+
+    // Priorities & Memo
+    function togglePriorityDone(idx) {
+      const data = getCurrentData();
+      data.priorities[idx].done = !data.priorities[idx].done;
+      saveStore(false);
+      renderWeeklyView();
+    }
+
+    function updatePriorityText(idx, val) {
+      const data = getCurrentData();
+      data.priorities[idx].text = val;
+      saveStore();
+    }
+
+    function updateWeeklyMemo(val) {
+      const data = getCurrentData();
+      data.memo = val;
+      saveStore(false);
+    }
+
+    function insertMemoBullet(prefix) {
+      const ta = document.getElementById('weeklyMemoInput');
+      const needsNewline = ta.value.length > 0 && !ta.value.endsWith('\n');
+      ta.value += (needsNewline ? '\n' : '') + prefix;
+      updateWeeklyMemo(ta.value);
+      ta.focus();
+    }
+
+    // =========================================================================
+    // INTERACTIVE HANDLERS (DAILY VIEW)
+    // =========================================================================
+    function updateDailyLog(dIdx, val) {
+      const data = getCurrentData();
+      data.dailyLogs[dIdx] = val;
+      saveStore(false);
+    }
+
+    function appendDailyTag(dIdx, tag) {
+      const ta = document.getElementById(`dailyText_${dIdx}`);
+      const needsNewline = ta.value.length > 0 && !ta.value.endsWith('\n');
+      ta.value += (needsNewline ? '\n' : '') + tag;
+      updateDailyLog(dIdx, ta.value);
+      ta.focus();
+    }
+
+    function toggleHabitCheck(hIdx, dIdx) {
+      const data = getCurrentData();
+      const cycle = ['', '✓', '✕'];
+      const curr = data.habitChecks[hIdx][dIdx] || '';
+      data.habitChecks[hIdx][dIdx] = cycle[(cycle.indexOf(curr) + 1) % cycle.length];
+      saveStore(false);
+      renderDailyView();
+    }
+
+    // Habit Editor Modal
+    function openHabitEditor() {
+      const data = getCurrentData();
+      const container = document.getElementById('habitEditorInputs');
+      container.innerHTML = data.habits.map((h, i) => `
+        <div class="flex items-center gap-1.5">
+          <input type="text" value="${escapeAttr(h)}" class="habit-edit-input w-full rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-stone-800" />
+          <button onclick="this.parentElement.remove()" class="p-1.5 text-stone-400 hover:text-red-500 text-xs">✕</button>
+        </div>
+      `).join('');
+      document.getElementById('habitModal').classList.remove('hidden');
+    }
+
+    function addHabitField() {
+      const container = document.getElementById('habitEditorInputs');
+      const div = document.createElement('div');
+      div.className = 'flex items-center gap-1.5';
+      div.innerHTML = `
+        <input type="text" placeholder="새 습관 입력..." class="habit-edit-input w-full rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-stone-800" />
+        <button onclick="this.parentElement.remove()" class="p-1.5 text-stone-400 hover:text-red-500 text-xs">✕</button>
+      `;
+      container.appendChild(div);
+    }
+
+    function closeHabitEditor() {
+      document.getElementById('habitModal').classList.add('hidden');
+    }
+
+    function saveHabitList() {
+      const data = getCurrentData();
+      const inputs = Array.from(document.querySelectorAll('.habit-edit-input'));
+      const newHabits = inputs.map(inp => inp.value.trim()).filter(Boolean);
+      if (newHabits.length > 0) {
+        data.habits = newHabits;
+        newHabits.forEach((_, idx) => {
+          if (!data.habitChecks[idx]) {
+            data.habitChecks[idx] = ['', '', '', '', '', '', ''];
+          }
+        });
+        saveStore();
+        renderDailyView();
+      }
+      closeHabitEditor();
+    }
+
+    // =========================================================================
+    // DATA MENU & UTILITIES
+    // =========================================================================
+    function toggleDataMenu() {
+      document.getElementById('dataMenu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('dataMenu');
+      if (menu && !menu.parentElement.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function loadSampleData() {
+      const key = getWeekKey(currentMonday);
+      store[key] = createSampleWeekData();
+      saveStore();
+      renderAll();
+      document.getElementById('dataMenu').classList.add('hidden');
+      triggerToast('예시 기록을 불러왔습니다');
+    }
+
+    function clearCurrentWeekData() {
+      const key = getWeekKey(currentMonday);
+      store[key] = createEmptyWeekData();
+      saveStore();
+      renderAll();
+      document.getElementById('dataMenu').classList.add('hidden');
+      triggerToast('이번 주 기록을 초기화했습니다');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `binder-planner-backup-${getWeekKey(currentMonday)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById('dataMenu').classList.add('hidden');
+      triggerToast('백업 파일을 다운로드했습니다');
+    }
+
+    function triggerToast(message) {
+      const toast = document.getElementById('toastMsg');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escapeAttr(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Keyboard shortcut: ESC closes modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCellModal();
+        closeHabitEditor();
+      }
+    });
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStore();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
+```
